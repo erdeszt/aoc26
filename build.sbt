@@ -6,6 +6,7 @@ lazy val root = (project in file("."))
   .settings(
     name := "aoc26",
     libraryDependencies ++= Seq(
-      "org.scalatest" %% "scalatest" % "3.2.20" % "test"
+      "org.typelevel" %% "cats-core" % "2.13.0",
+      "org.scalatest" %% "scalatest" % "3.2.20" % "test",
     )
   )
