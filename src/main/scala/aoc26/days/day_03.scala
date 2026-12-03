@@ -4,6 +4,7 @@ import aoc26.*
 
 given day3Part1Solution: Solver[3, 1] = new Solver[3, 1] {
 
+  // All tree positions in the same row
   def generatePart1Candidates(row: Int, col: Int, grid: Grid): List[(Int, Int)] = {
     val builder = scala.collection.mutable.ArrayBuilder.make[(Int, Int)]
     for (nextTreePosition <- (col + 1).until(grid.width)) {
@@ -20,28 +21,26 @@ given day3Part1Solution: Solver[3, 1] = new Solver[3, 1] {
 
 }
 
-def day3Part1NonGeneric(input: Vector[String]): Int = {
-  val grid = Grid.fromInput(input)
+given day3Part2Solution: Solver[3, 2] = new Solver[3, 2] {
 
-  var squares = 0
-
-  grid.walk { (row, col, position) =>
-    if (position == Position.Tree) {
-      for (nextTreePosition <- (col + 1).until(grid.width)) {
-        val distance = nextTreePosition - col
-
-        if (
-          grid.isTreeAt(row, col + distance)
-          && grid.isTreeAt(row + distance, col)
-          && grid.isTreeAt(row + distance, col + distance)
-        ) {
-          squares += 1
+  // All tree positions in the square formed by the current position and the bottom right corner of the grid
+  def generatePart2Candidates(row: Int, col: Int, grid: Grid): List[(Int, Int)] = {
+    val builder = scala.collection.mutable.ArrayBuilder.make[(Int, Int)]
+    for (candidateRow <- row.until(grid.height)) {
+      for (candidateCol <- (col + 1).until(grid.width)) {
+        if (grid.isTreeAt(candidateRow, candidateCol)) {
+          builder.addOne((candidateRow, candidateCol))
         }
       }
     }
+
+    builder.result().toList
   }
 
-  squares
+  override def solve(input: Vector[String]): Int = {
+    genericSolver(input, generatePart2Candidates)
+  }
+
 }
 
 def genericSolver(input: Vector[String], candidateGenerator: (Int, Int, Grid) => List[(Int, Int)]): Int = {
@@ -69,27 +68,6 @@ def genericSolver(input: Vector[String], candidateGenerator: (Int, Int, Grid) =>
   }
 
   squares
-}
-
-given day3Part2Solution: Solver[3, 2] = new Solver[3, 2] {
-
-  def generatePart2Candidates(row: Int, col: Int, grid: Grid): List[(Int, Int)] = {
-    val builder = scala.collection.mutable.ArrayBuilder.make[(Int, Int)]
-    for (candidateRow <- row.until(grid.height)) {
-      for (candidateCol <- (col + 1).until(grid.width)) {
-        if (grid.isTreeAt(candidateRow, candidateCol)) {
-          builder.addOne((candidateRow, candidateCol))
-        }
-      }
-    }
-
-    builder.result().toList
-  }
-
-  override def solve(input: Vector[String]): Int = {
-    genericSolver(input, generatePart2Candidates)
-  }
-
 }
 
 enum Position {
@@ -146,7 +124,7 @@ class Grid(private val grid: Map[Int, Map[Int, Position]]) {
     isInBounds(row, col) && grid(row)(col) == Position.Tree
   }
 
-  def isInBounds(row: Int, col: Int): Boolean = {
+  private def isInBounds(row: Int, col: Int): Boolean = {
     row >= 0 && row < height && col >= 0 && col < width
   }
 }
