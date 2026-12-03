@@ -25,16 +25,15 @@ def day3Part1NonGeneric(input: Vector[String]): Int = {
 
   var squares = 0
 
-  grid.walk(()) { (row, col, position, _) =>
+  grid.walk { (row, col, position) =>
     if (position == Position.Tree) {
       for (nextTreePosition <- (col + 1).until(grid.width)) {
         val distance = nextTreePosition - col
 
         if (
-          grid.isInBounds(row + distance, col + distance)
-            && grid.isTreeAt(row, col + distance)
-            && grid.isTreeAt(row + distance, col)
-            && grid.isTreeAt(row + distance, col + distance)
+          grid.isTreeAt(row, col + distance)
+          && grid.isTreeAt(row + distance, col)
+          && grid.isTreeAt(row + distance, col + distance)
         ) {
           squares += 1
         }
@@ -52,7 +51,7 @@ def genericSolver(input: Vector[String], candidateGenerator: (Int, Int, Grid) =>
 
   var squares = 0
 
-  grid.walk(()) { (row, col, position, _) =>
+  grid.walk { (row, col, position) =>
     if (position == Position.Tree) {
       for ((candidateRow, candidateCol) <- candidateGenerator(row, col, grid)) {
         val horizontalDistance = candidateCol - col
@@ -61,12 +60,7 @@ def genericSolver(input: Vector[String], candidateGenerator: (Int, Int, Grid) =>
         val bottomRight: Coord = (candidateRow + horizontalDistance, candidateCol - verticalDistance)
         val bottomLeft: Coord = (bottomRight.row - verticalDistance, bottomRight.col - horizontalDistance)
 
-        if (
-          grid.isInBounds(bottomRight.row, bottomRight.col)
-            && grid.isInBounds(bottomLeft.row, bottomLeft.col)
-            && grid.isTreeAt(bottomRight.row, bottomRight.col)
-            && grid.isTreeAt(bottomLeft.row, bottomLeft.col)
-        ) {
+        if (grid.isTreeAt(bottomRight.row, bottomRight.col) && grid.isTreeAt(bottomLeft.row, bottomLeft.col)) {
           squares += 1
         }
 
@@ -130,30 +124,26 @@ class Grid(private val grid: Map[Int, Map[Int, Position]]) {
   val height: Int = grid.head._2.size
 
   def pp(): String = {
-    walk(StringBuilder()) { (_, col, position, builder) =>
+    val builder = StringBuilder()
+    walk { (_, col, position) =>
       builder.append(position.pp())
       if (col == width - 1) {
         builder.append("\n")
       }
-      builder
-    }.toString()
+    }
+    builder.toString()
   }
 
-  def walk[S](state: S)(walker: (Int, Int, Position, S) => S): S = {
-    var mutableState = state
+  def walk(walker: (Int, Int, Position) => Unit): Unit = {
     for (row <- 0.until(height)) {
       for (col <- 0.until(width)) {
-        val updatedState = walker(row, col, grid(row)(col), mutableState)
-
-        mutableState = updatedState
+        walker(row, col, grid(row)(col))
       }
     }
-
-    mutableState
   }
 
   def isTreeAt(row: Int, col: Int): Boolean = {
-    grid(row)(col) == Position.Tree
+    isInBounds(row, col) && grid(row)(col) == Position.Tree
   }
 
   def isInBounds(row: Int, col: Int): Boolean = {
